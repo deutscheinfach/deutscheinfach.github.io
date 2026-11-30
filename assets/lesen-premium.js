@@ -111,7 +111,7 @@
     }
     document.addEventListener("de-premium", function (e) {
         if (e.detail === false && window.__dePremiumState === "ok") diskClear();
-    });
+    }, window.__deSignal ? { signal: window.__deSignal } : undefined);
 
     function currentUser() {
         /* site-header.js عندو Firebase محمّل — كناخدو منو */

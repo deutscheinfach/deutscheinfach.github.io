@@ -16,6 +16,7 @@ const CORRECTION_ENDPOINT = "https://deutsch-einfach-correction.soufianemouyr.wo
    ومنين يبرك الطالب على "تصحيح" أو "ترجمة" كيكون ديجا محلول. */
 (function preconnectToWorker() {
     try {
+        if (document.head.querySelector('link[rel="preconnect"][href="' + CORRECTION_ENDPOINT + '"]')) return;
         const link = document.createElement("link");
         link.rel = "preconnect";
         link.href = CORRECTION_ENDPOINT;

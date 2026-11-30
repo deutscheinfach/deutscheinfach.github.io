@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/theme.css?v=e6333c7e">
 <script src="assets/stars.js?v=93c940c6" defer></script>
 <script src="assets/progress.js?v=792a4c23"></script>
-<link rel="stylesheet" href="assets/site-header.css?v=2292bace">
+<link rel="stylesheet" href="assets/site-header.css?v=b011eb7b">
 <link rel="stylesheet" href="assets/section.css?v=3f14b35e">
 <style>
 /* ===== صفحة Bewerbung + ترجمة ===== */
@@ -42,8 +42,9 @@
     background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
     font-weight: 800; font-size: 13px;
 }
-.bw-badge i { width: 8px; height: 8px; border-radius: 50%; background: #f2b705; box-shadow: 0 0 0 0 rgba(242,183,5,.7); animation: bw-ping 1.8s infinite; }
-@keyframes bw-ping { 70% { box-shadow: 0 0 0 10px rgba(242,183,5,0); } 100% { box-shadow: 0 0 0 0 rgba(242,183,5,0); } }
+.bw-badge i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #f2b705; }
+.bw-badge i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(242,183,5,.7); animation: bw-ping 1.8s infinite; }
+@keyframes bw-ping { 0% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(3.5); opacity: 0; } }
 .bw-hero h1 { font-size: clamp(2rem, 4.2vw, 3.3rem); line-height: 1.25; font-weight: 900; margin: 16px 0 12px; letter-spacing: -.02em; }
 .bw-hero h1 .gold {
     background: linear-gradient(90deg, #ffd34d, #f2b705 40%, #fff3c4 50%, #f2b705 60%, #ffd34d);
@@ -61,11 +62,12 @@
 .bw-btn:hover { transform: translateY(-2px); }
 .bw-btn-gold { background: linear-gradient(135deg, #ffe07a, #f2b705); color: #3a1500 !important; box-shadow: 0 16px 32px -14px rgba(242,183,5,.9); }
 .bw-btn-gold::after {
-    content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+    content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: 0;
     background: linear-gradient(100deg, transparent, rgba(255,255,255,.7), transparent);
+    transform: translateX(-150%);
     animation: bw-sweep 3.2s ease-in-out infinite;
 }
-@keyframes bw-sweep { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
+@keyframes bw-sweep { 0%, 55% { transform: translateX(-150%); } 85%, 100% { transform: translateX(325%); } }
 .bw-btn-ghost { background: rgba(255,255,255,.1); color: #fff !important; border: 1px solid rgba(255,255,255,.3); }
 .bw-trust { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 22px; font-size: 13.5px; font-weight: 700; color: rgba(255,255,255,.82); }
 .bw-trust span::before { content: "✓ "; color: #f2b705; font-weight: 900; }
@@ -136,6 +138,8 @@
     linear-gradient(135deg, #f2b705, #265be3, #f2b705) border-box; background-size: 100% 100%, 300% 300%;
     animation: bw-border 6s linear infinite; }
 @keyframes bw-border { 0% { background-position: 0 0, 0% 50%; } 100% { background-position: 0 0, 300% 50%; } }
+/* background-position كيترسم ف المعالج ف كل frame: ف التيليفون واقفين */
+@media (pointer: coarse) { .bw-card.hot, .bw-hero h1 .gold { animation: none; } }
 .bw-flag-tag { position: absolute; top: -14px; right: 26px; padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 13px; color: #3a1500; background: linear-gradient(135deg, #ffe07a, #f2b705); box-shadow: 0 10px 20px -10px rgba(242,183,5,.9); }
 .bw-ico { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; font-size: 28px; margin-bottom: 14px;
     background: color-mix(in srgb, var(--brand) 12%, transparent); }
