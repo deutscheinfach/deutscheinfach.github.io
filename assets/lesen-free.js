@@ -130,8 +130,11 @@
                 document.addEventListener(ev, early, { capture: true, passive: true, signal: window.__deSignal });
             });
         }
-        const link = document.createElement("link");
-        link.rel = "preconnect"; link.href = ENDPOINT; link.crossOrigin = "";
-        document.head.appendChild(link);
+        /* الراوتر كيعاود يشغل هاد الملف: سطر واحد كافي */
+        if (!document.head.querySelector('link[rel="preconnect"][href="' + ENDPOINT + '"]')) {
+            const link = document.createElement("link");
+            link.rel = "preconnect"; link.href = ENDPOINT; link.crossOrigin = "";
+            document.head.appendChild(link);
+        }
     } catch (error) { /* */ }
 })();

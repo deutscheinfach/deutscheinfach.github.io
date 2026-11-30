@@ -266,6 +266,11 @@
         });
     };
 
+    /* الراوتر (site-header.js) كيعاود يشغل هاد الملف ف كل تنقل بين الأقسام.
+       بلا signal، كل تنقل كان كيزيد مستمع click جديد على document — بعد
+       شي تنقلات، برْكة وحدة على بطاقة مقفولة كانت كتخدم 5-6 مرات. */
+    var scope = window.__deSignal;
+
     /* ---- البطاقات المقفولة (Lesen، Sprechen، Schreiben، Prüfungen) ----
        capture: قبل ما الـ hub يحل الموضوع ف نفس الصفحة. */
     document.addEventListener("click", function (event) {
@@ -279,7 +284,7 @@
             ? title.firstChild.nodeValue : title.textContent) : "";
         guard(function () { card.click(); },
               function () { window.__deLocked({ title: (text || "").trim() }); });
-    }, true);
+    }, { capture: true, signal: scope });
 
     /* ---- Hören: نبدلو النوافذ القديمة ديال كل Teil ---- */
     function hoeren(title) {
@@ -293,6 +298,9 @@
     }
     swap();
     /* شي صفحات كيعرفوهم ف DOMContentLoaded — نعاودو من بعد */
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(swap, 0); });
-    window.addEventListener("load", swap);
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () { setTimeout(swap, 0); }, { once: true, signal: scope });
+    }
+    if (document.readyState !== "complete") window.addEventListener("load", swap, { once: true, signal: scope });
+    else setTimeout(swap, 0);
 })();
