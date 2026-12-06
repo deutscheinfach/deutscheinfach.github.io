@@ -1347,8 +1347,8 @@
                     const pass = window.__deOfflinePass;
                     if (!pass) return;
                     if (isPremium) {
-                        const end = data.subscriptionEnd && data.subscriptionEnd.toDate
-                            ? data.subscriptionEnd.toDate().getTime() : 0;
+                        const at = endOf(data.subscriptionEnd);
+                        const end = at ? at.getTime() : 0;
                         pass.grant(person.uid, end);
                     } else {
                         pass.revoke(person.uid);
@@ -1362,11 +1362,21 @@
                         }
                     }
                 }
+                /* نفس القاعدة ديال الـ Worker: subscriptionActive true (ولا "true"
+                   كنص، تكتب باليد ف Console)، والتاريخ Timestamp ولا نص ولا رقم.
+                   قبل، "true" كنص ولا تاريخ مكتوب كنص كانو كيخليو المشترك
+                   يشوف المواضيع مقفولين بحال المجاني. */
+                function endOf(v) {
+                    if (!v) return null;
+                    if (typeof v.toDate === "function") return v.toDate();
+                    if (typeof v.seconds === "number") return new Date(v.seconds * 1000);
+                    const d = new Date(v);
+                    return isNaN(d.getTime()) ? null : d;
+                }
                 function isActive(data) {
-                    const notExpired = !data.subscriptionEnd
-                        || (data.subscriptionEnd.toDate
-                            && data.subscriptionEnd.toDate().getTime() > Date.now());
-                    return data.subscriptionActive === true && notExpired;
+                    const end = endOf(data.subscriptionEnd);
+                    const on = data.subscriptionActive === true || data.subscriptionActive === "true";
+                    return on && (!end || end.getTime() > Date.now());
                 }
 
                 try {

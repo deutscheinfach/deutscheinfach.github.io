@@ -38,12 +38,14 @@ window.__deutschEinfachPremiumReady = (async function () {
           }
 
           const data = snap.data();
-          const active = data.subscriptionActive === true;
-
-          let notExpired = true;
-          if (data.subscriptionEnd && typeof data.subscriptionEnd.toDate === "function") {
-            notExpired = data.subscriptionEnd.toDate().getTime() > Date.now();
-          }
+          /* نفس القاعدة ديال site-header.js والـ Worker */
+          const active = data.subscriptionActive === true || data.subscriptionActive === "true";
+          const endV = data.subscriptionEnd;
+          let endD = null;
+          if (endV && typeof endV.toDate === "function") endD = endV.toDate();
+          else if (endV && typeof endV.seconds === "number") endD = new Date(endV.seconds * 1000);
+          else if (endV) { endD = new Date(endV); if (isNaN(endD.getTime())) endD = null; }
+          const notExpired = !endD || endD.getTime() > Date.now();
 
           resolve(active && notExpired);
         } catch (error) {

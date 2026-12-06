@@ -1,5 +1,5 @@
 {
-  "build": "e8e2104a7f0e",
+  "build": "c996760492e5",
   "assets": {
     "assets/app-install.js": "e0be8860",
     "assets/auth.css": "37532702",
@@ -51,7 +51,7 @@
     "assets/session-guard.js": "f21ad6fd",
     "assets/share-card.js": "73834578",
     "assets/site-header.css": "b011eb7b",
-    "assets/site-header.js": "77810407",
+    "assets/site-header.js": "da0fe9e7",
     "assets/sprechen-b1-teil2.js": "3ffe476e",
     "assets/sprechen-b1.js": "e2c3a8cd",
     "assets/sprechen-b2-content.js": "26f07c37",

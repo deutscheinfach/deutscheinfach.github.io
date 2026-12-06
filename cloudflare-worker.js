@@ -1673,8 +1673,12 @@ async function lookupSubscription(uid, idToken) {
   const active = fields.subscriptionActive || {};
   if (active.booleanValue !== true && active.stringValue !== "true") return false;
 
-  const end = fields.subscriptionEnd?.timestampValue;
-  if (end && new Date(end).getTime() <= Date.now()) return false;
+  /* التاريخ: Timestamp، ولا نص/رقم تكتب باليد — نفس القاعدة ديال الموقع */
+  const endField = fields.subscriptionEnd || {};
+  const end = endField.timestampValue || endField.stringValue
+    || endField.integerValue || endField.doubleValue;
+  const endMs = end ? new Date(isNaN(end) ? end : Number(end)).getTime() : NaN;
+  if (!isNaN(endMs) && endMs <= Date.now()) return false;
 
   return true;
 }
