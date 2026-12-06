@@ -497,7 +497,9 @@
                 if (!remote) {
                     /* الـ Worker جاوب ولكن هاد الجزء ماكاينش ف KV (404 ولا ناقص
                        ف المفتاح): «كنوجدوه»، ماشي «الأنترنت» */
-                    const missing = result && (result.ok || result.status === 404 || result.status >= 500);
+                    /* 5xx = الـ Worker طاح لحظة (ماشي المحتوى ناقص): ما كنخبيوش
+                       الموضوع — قبل، 500/502 كانو كيخبيو مواضيع Premium 3 أيام */
+                    const missing = result && (result.ok || result.status === 404);
                     /* كنتفكرو: اللائحة ما كتبينوش من دابا (diag.js __deMissing) */
                     if (missing && window.__deMissing) window.__deMissing.add("lesen:" + themaId + "|" + part);
                     gate(result && result.why
