@@ -277,7 +277,7 @@
         if (!window.__deMissing || !r) return;
         const key = "sp:" + LEVEL.toLowerCase() + "-" + themaId;
         if (r.ok && r.data) window.__deMissing.del(key);
-        else if (r.status === 404 || r.status >= 500) window.__deMissing.add(key);
+        else if (r.status === 404) window.__deMissing.add(key);
     }
 
     function premiumLoad(themaId) {

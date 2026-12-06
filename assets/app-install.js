@@ -233,7 +233,10 @@
                             return window.__deStore.put(job.key, data);
                         });
                         if (res.status === 401 || res.status === 403) failures = 99;
-                        if (res.status === 404 || res.status >= 500) {
+                        /* غير 404 = المحتوى ماكاينش. 5xx (الـ Worker طاح لحظة)
+                           ما كيخبيش الموضوع من اللائحة */
+                        if (res.status >= 500) failures++;
+                        else if (res.status === 404) {
                             /* المفتاح ديال الموضوع ماكاينش: يمكن الأجزاء بوحدهم */
                             if (need) need.forEach(function (part) {
                                 jobs.push({ key: "l:" + id + "-" + part, body: { lesenId: id + "-" + part }, topic: id, part: part });

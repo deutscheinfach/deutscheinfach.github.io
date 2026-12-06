@@ -572,7 +572,10 @@
 (function () {
     "use strict";
     if (window.__deMissing) return;
-    const KEY = "de-missing";
+    /* de-missing2: القديم فيه مواضيع تعلمو غلط بسبب 500/502 ديال الـ Worker
+       (كانو كيتخباو 3 أيام) — كنبداو من الصفر */
+    const KEY = "de-missing2";
+    try { localStorage.removeItem("de-missing"); } catch (e) { /* */ }
     const TTL = 3 * 24 * 3600 * 1000;
     function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }
     function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* */ } }
