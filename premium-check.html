@@ -56,7 +56,7 @@ code { direction: ltr; display: inline-block; background: var(--surface-2);
 </head>
 <body>
 <div id="site-header"></div>
-<script src="assets/site-header.js?v=77810407"></script>
+<script src="assets/site-header.js?v=da0fe9e7"></script>
 
 <main class="chk">
     <h1>فحص الاشتراك</h1>
@@ -123,10 +123,13 @@ try {
             const data = snap.data();
             isAdmin = data.isAdmin === true;
             adminLine = "isAdmin: " + JSON.stringify(data.isAdmin) + " (" + typeof data.isAdmin + ")";
-            const end = data.subscriptionEnd && data.subscriptionEnd.toDate
-                ? data.subscriptionEnd.toDate() : null;
+            const v = data.subscriptionEnd;
+            let end = null;
+            if (v && typeof v.toDate === "function") end = v.toDate();
+            else if (v && typeof v.seconds === "number") end = new Date(v.seconds * 1000);
+            else if (v) { end = new Date(v); if (isNaN(end.getTime())) end = null; }
             const notExpired = !end || end.getTime() > Date.now();
-            premium = data.subscriptionActive === true && notExpired;
+            premium = (data.subscriptionActive === true || data.subscriptionActive === "true") && notExpired;
             detail = "subscriptionActive: " + JSON.stringify(data.subscriptionActive)
                    + (end ? " · subscriptionEnd: " + end.toLocaleDateString()
                           + (notExpired ? "" : " (سالا)") : " · بلا تاريخ انتهاء");
