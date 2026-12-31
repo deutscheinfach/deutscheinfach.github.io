@@ -641,6 +641,7 @@
        فالتيليفون — تلت الشاشة كاملة على واحد الزر كتستعملو
        مرة فالعام). إذن كيبقى ف التدفق العادي تحت البار. */
     let levelWrap = null;
+    let askGoethe = function () {};
 
     /* Training و Ultra ماعندهومش B1/B2.
 
@@ -649,7 +650,7 @@
        عمرو ما كيبان — الدخول من الصفحة الرئيسية لـ Lesen كان كيخلي
        الصفحة بلا Telc B1 / Telc B2. */
     function isSection(key) {
-        return !!key && key !== "training" && key !== "ultra" && key !== "selbsttest";
+        return !!key && key !== "goethe" && key !== "training" && key !== "ultra" && key !== "selbsttest";
     }
     {
         const file = (location.pathname.split("/").pop() || "").toLowerCase();
@@ -673,6 +674,43 @@
             box.appendChild(link);
         });
 
+        /* Goethe B2: كيبان للطلبة غير ملي يكون شي موضوع منشور، وللأدمين ديما */
+        const goethe = document.createElement("a");
+        goethe.href = "goethe-b2.html";
+        goethe.textContent = "Goethe B2";
+        goethe.style.display = "none";
+        box.appendChild(goethe);
+        if (active === "goethe") {
+            box.querySelectorAll("a").forEach(function (link) {
+                link.classList.toggle("active", link === goethe);
+                link.removeAttribute("aria-current");
+            });
+            goethe.setAttribute("aria-current", "page");
+        }
+        const showGoethe = function () { goethe.style.display = ""; };
+        document.addEventListener("de-admin", function (event) { if (event.detail === true) showGoethe(); });
+        if (window.__deIsAdmin === true) showGoethe();
+        let askedGoethe = false;
+        /* كنسولو الـWorker غير ف صفحات الأقسام، مرة كل 10 دقايق ف نفس الـonglet */
+        askGoethe = function () {
+            if (askedGoethe || active === "goethe") return;
+            askedGoethe = true;
+            const KEY = "de-goethe-live", now = Date.now();
+            const keep = function (on) { try { sessionStorage.setItem(KEY, JSON.stringify({ t: now, on: on })); } catch (error) { /* */ } };
+            try {
+                const old = JSON.parse(sessionStorage.getItem(KEY) || "null");
+                if (old && now - old.t < 600000) { if (old.on) showGoethe(); return; }
+            } catch (error) { /* */ }
+            fetch("https://deutsch-einfach-correction.soufianemouyr.workers.dev?goethelist=1", { credentials: "omit" })
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (list) {
+                    const on = Array.isArray(list) && list.length > 0;
+                    if (on) showGoethe();
+                    keep(on);
+                })
+                .catch(function () { keep(false); });
+        };
+
         /* مبدّل المستوى كيمشي بنفس الانتقال ديال الأقسام */
         box.addEventListener("click", function (event) {
             if (still || crossDocVT) return;
@@ -690,7 +728,8 @@
        وإلا ماكانش عنوان، تحت البار. ملي الصفحة ماشي قسم كيتخبى. */
     function placeLevel() {
         if (!levelWrap) return;
-        levelWrap.hidden = !isSection(active);
+        levelWrap.hidden = !isSection(active) && active !== "goethe";
+        if (!levelWrap.hidden) askGoethe();
         const anchor = document.querySelector(".lesen-head-row");
         if (anchor && !levelWrap.hidden) {
             if (anchor.nextElementSibling !== levelWrap) anchor.insertAdjacentElement("afterend", levelWrap);
@@ -881,6 +920,7 @@
             /* مبدّل المستوى كيبقى على نفس القسم: Lesen B1 ↔ Lesen B2 */
             if (levelWrap) {
                 Array.prototype.forEach.call(levelWrap.querySelectorAll("a"), function (link) {
+                    if (!link.dataset.level) return;   /* Goethe B2: رابط ثابت */
                     const mine = link.dataset.level === lvl;
                     if (isSection(key)) link.href = link.dataset.level + "-" + key + ".html";
                     link.classList.toggle("active", mine);
