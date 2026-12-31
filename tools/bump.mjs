@@ -122,7 +122,7 @@ if (!check) writeFileSync("version.json", JSON.stringify(manifest, null, 2) + "\
     ["teil1", "teil2", "teil3", "b1-teil1", "b1-teil2", "b1-teil3"].forEach((t) => ids.push("hoeren-" + t));
     const offline = {
         build: manifest.build,
-        pages: pages.filter((p) => !/^(admin|404|offline|premium-check)\.html$/.test(p)).sort(),
+        pages: pages.filter((p) => !/^(admin|404|offline|premium-check|goethe-b2)\.html$/.test(p)).sort(),
         lesen: ids,
         parts: parts,
         schreibenB2: paid(sch.b2)

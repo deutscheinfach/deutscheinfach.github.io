@@ -88,6 +88,15 @@ export default {
         const raw = await env.TOPICS.get("lesen-custom-" + listLv, { type: "text", cacheTtl: 60 });
         return new Response(raw || "[]", { status: 200, headers });
       }
+      /* GET ?goethelist=1 → المواضيع المنشورة ديال Goethe B2 (غير العناوين، بلا مسودات) */
+      if (new URL(request.url).searchParams.get("goethelist") === "1" && env.TOPICS) {
+        let doc;
+        try { doc = await goetheList(env, false); } catch (e) { return jsonResponse({ error: "bad_list" }, 500, allowedOrigin); }
+        const headers = corsHeaders(allowedOrigin);
+        headers["Content-Type"] = "application/json; charset=utf-8";
+        headers["Cache-Control"] = "public, max-age=60";
+        return new Response(JSON.stringify(goethePublic(doc)), { status: 200, headers });
+      }
       /* GET ?hoerenlist=b2-teil2 / ?schreibenlist=b2 → اللي زادهم الأدمين (غير العناوين) */
       const hList = new URL(request.url).searchParams.get("hoerenlist") || "";
       const sList = new URL(request.url).searchParams.get("schreibenlist") || "";
@@ -495,6 +504,13 @@ export default {
         else map[key] = next;
         await env.TOPICS.put("lesen-edits", JSON.stringify({ v: Date.now(), map }));
         return jsonResponse({ ok: true, key, alias: next.trim() ? editKey(next) : null }, 200, allowedOrigin);
+      }
+
+      /* ===== Goethe B2 =====
+         { goetheId, idToken? } → موضوع منشور. { goetheAdmin: { op, … }, idToken } → الأدمين. */
+      if (typeof body.goetheId === "string" || (body.goetheAdmin && typeof body.goetheAdmin === "object")) {
+        const out = await handleGoethe(body, env);
+        return jsonResponse(out.data, out.status, allowedOrigin);
       }
 
       /* ===== الأدمين كيزيد موضوع Lesen من الموقع =====
@@ -2076,4 +2092,163 @@ function withEdits(topic, map) {
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+
+/* =====================================================
+   Goethe B2 — مواضيع كيزيدهم الأدمين، مسودة ومن بعد نشر
+   =====================================================
+
+   KV:
+     goethe-list            { v, items: [{ id, part, title, ar, locked, ready, rev, live, prev }] }
+     goethe-c-<id>-<rev>    المحتوى ديال كل حفظ — ما كيتكتبش فوقو
+
+   rev  = آخر حفظ (المسودة، غير الأدمين كيشوفها)
+   live = { rev, title, ar, locked } ديال آخر نشر، ولا null.
+   prev = النسخة المنشورة اللي قبل، كتبقى حتى النشر الجاي (الكاش ديال KV).
+   النشر كيبدل غير اللائحة: live ← rev. التعديل على موضوع منشور كيبقى مخبي
+   حتى يتنشر، والطالب كيبقى يشوف النسخة القديمة. */
+const GOETHE_PART = /^(l[1-5]|h[1-4]|s[12]|p[12])$/;
+const GOETHE_ID = /^[a-z0-9-]{2,40}$/;
+
+const goetheKey = (id, rev) => "goethe-c-" + id + "-" + rev;
+
+async function goetheList(env, fresh) {
+  const raw = await env.TOPICS.get("goethe-list", fresh ? { type: "text" } : { type: "text", cacheTtl: 60 });
+  if (raw == null) return { v: 0, items: [] };
+  /* JSON مكسور: كنوقفو، ما كنكتبوش لائحة خاوية فوق المواضيع */
+  const doc = JSON.parse(raw);
+  return { v: Number(doc.v) || 0, items: Array.isArray(doc.items) ? doc.items : [] };
+}
+
+function goethePublic(doc) {
+  return doc.items.filter((x) => x.live).map((x) => ({
+    id: x.id, part: x.part, title: x.live.title, ar: x.live.ar, locked: x.live.locked,
+  }));
+}
+
+async function handleGoethe(body, env) {
+  const reply = (status, data) => ({ status, data });
+  if (!env.TOPICS) return reply(500, { error: "topic_not_configured" });
+
+  /* ---------- الطالب ---------- */
+  if (typeof body.goetheId === "string") {
+    const id = body.goetheId;
+    if (!GOETHE_ID.test(id)) return reply(400, { error: "bad_id" });
+    const item = (await goetheList(env, false)).items.find((x) => x.id === id && x.live);
+    if (!item) return reply(404, { error: "not_found" });
+    if (item.live.locked) {
+      let claims;
+      try {
+        claims = await verifyIdToken(body.idToken);
+      } catch (authError) {
+        return reply(401, { error: "not_signed_in", details: authError.message });
+      }
+      let ok;
+      try {
+        ok = await hasActiveSubscription(claims.sub, body.idToken);
+      } catch (lookupError) {
+        return reply(502, { error: "subscription_lookup_failed", details: lookupError.message });
+      }
+      if (!ok) return reply(403, { error: "not_subscribed" });
+    }
+    const raw = await env.TOPICS.get(goetheKey(id, item.live.rev), { type: "text", cacheTtl: KV_EDGE_TTL });
+    if (!raw) return reply(404, { error: "not_found" });
+    return reply(200, JSON.parse(raw));
+  }
+
+  /* ---------- الأدمين ---------- */
+  if (!env.FIREBASE_SERVICE_ACCOUNT) return reply(500, { error: "topic_not_configured" });
+  let caller;
+  try {
+    caller = await verifyIdToken(body.idToken);
+  } catch (authError) {
+    return reply(401, { error: "not_signed_in", details: authError.message });
+  }
+  const me = await readUserFields(caller.sub, await getGoogleAccessToken(env.FIREBASE_SERVICE_ACCOUNT));
+  if (!me || me.isAdmin?.booleanValue !== true) return reply(403, { error: "not_admin" });
+
+  const a = body.goetheAdmin;
+  const doc = await goetheList(env, true);
+  /* KV كيقدر يرجع نسخة قديمة حتى لدقيقة. إلا الأدمين شاف نسخة أجدد من هادي،
+     ما كنكتبوش فوقها (كانت غادي تضيع موضوع تزاد دابا) — الكليان كيعاود. */
+  if ((Number(a.v) || 0) > doc.v) return reply(409, { error: "stale" });
+
+  const id = String(a.id || "");
+  const write = async () => {
+    doc.v = Math.max(Date.now(), doc.v + 1);
+    await env.TOPICS.put("goethe-list", JSON.stringify(doc));
+  };
+  const item = doc.items.find((x) => x.id === id);
+
+  if (a.op === "list") return reply(200, doc);
+
+  if (a.op === "save") {
+    const part = String(a.part || "");
+    const title = String(a.title || "").trim().slice(0, 120);
+    if (!GOETHE_PART.test(part) || !title || !a.data || typeof a.data !== "object") return reply(400, { error: "bad_topic" });
+    const raw = JSON.stringify(a.data);
+    if (raw.length > 200000) return reply(400, { error: "too_big" });
+    if (a.data.audio && !/^https:\/\//.test(String(a.data.audio))) return reply(400, { error: "bad_audio" });
+    if (id && !item) return reply(404, { error: "not_found" });
+    let entry = item;
+    if (!entry) {
+      const slug = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24).replace(/-$/, "") || "thema";
+      entry = { id: part + "-" + slug + "-" + Date.now().toString(36).slice(-5), part, rev: "", live: null, prev: "" };
+      doc.items.push(entry);
+    }
+    entry.title = title;
+    entry.ar = String(a.ar || "").trim().slice(0, 120);
+    entry.locked = a.locked !== false;
+    entry.ready = a.ready === true;
+    const old = entry.rev;
+    entry.rev = crypto.randomUUID().slice(0, 8);
+    await env.TOPICS.put(goetheKey(entry.id, entry.rev), raw);
+    await write();
+    if (old && old !== entry.live?.rev && old !== entry.prev) await env.TOPICS.delete(goetheKey(entry.id, old));
+    return reply(200, { id: entry.id, ...doc });
+  }
+
+  if (a.op === "get") {
+    if (!item) return reply(404, { error: "not_found" });
+    const raw = await env.TOPICS.get(goetheKey(id, item.rev), { type: "text" });
+    return raw ? reply(200, JSON.parse(raw)) : reply(404, { error: "not_found" });
+  }
+
+  if (a.op === "publish") {
+    const ids = (Array.isArray(a.ids) ? a.ids : []).map(String).slice(0, 20);
+    const gone = [];
+    let done = 0;
+    for (const x of doc.items) {
+      if (!ids.includes(x.id) || !x.ready) continue;
+      if (x.live && x.live.rev !== x.rev) {
+        if (x.prev) gone.push(goetheKey(x.id, x.prev));
+        x.prev = x.live.rev;
+      }
+      x.live = { rev: x.rev, title: x.title, ar: x.ar, locked: x.locked };
+      done++;
+    }
+    if (done) await write();
+    for (const key of gone) await env.TOPICS.delete(key);
+    return reply(200, { done, ...doc });
+  }
+
+  if (a.op === "unpublish" || a.op === "delete") {
+    if (!item) return reply(404, { error: "not_found" });
+    const revs = new Set([item.live?.rev, item.prev]);
+    if (a.op === "delete") {
+      revs.add(item.rev);
+      doc.items = doc.items.filter((x) => x !== item);
+    } else {
+      revs.delete(item.rev);
+      item.live = null;
+      item.prev = "";
+    }
+    await write();
+    for (const rev of revs) if (rev) await env.TOPICS.delete(goetheKey(id, rev));
+    return reply(200, doc);
+  }
+
+  return reply(400, { error: "bad_op" });
 }

@@ -1,5 +1,5 @@
 {
-  "build": "1702b0b3df65",
+  "build": "b57b8f45a52d",
   "assets": {
     "assets/app-install.js": "deecfc5d",
     "assets/auth.css": "37532702",
@@ -7,6 +7,9 @@
     "assets/einstufung.js": "4f3853ea",
     "assets/fortschritt.js": "02e0b48b",
     "assets/fx.js": "0438fb69",
+    "assets/goethe-b2.css": "1aae0ae4",
+    "assets/goethe-b2.js": "7f1ed78e",
+    "assets/goethe-editor.js": "ae8edd23",
     "assets/hoeren-keys.js": "91afef95",
     "assets/hoeren-nav.css": "a2c34333",
     "assets/hoeren-new-topic.js": "72486298",
@@ -51,7 +54,7 @@
     "assets/session-guard.js": "f21ad6fd",
     "assets/share-card.js": "73834578",
     "assets/site-header.css": "b011eb7b",
-    "assets/site-header.js": "da0fe9e7",
+    "assets/site-header.js": "b7f94263",
     "assets/sprechen-b1-teil2.js": "3ffe476e",
     "assets/sprechen-b1.js": "e2c3a8cd",
     "assets/sprechen-b2-content.js": "26f07c37",
